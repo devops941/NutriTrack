@@ -31,20 +31,12 @@ const getStoredUser = (): User | null => {
 };
 
 const initialToken = localStorage.getItem('nutritrack_token');
-const initialUser = getStoredUser();
+const initialUser = initialToken ? getStoredUser() : null;
 
 export const useAuthStore = create<AuthState>((set) => ({
-  user: initialUser || {
-    id: 'user_default',
-    email: 'admin@gmail.com',
-    fullName: 'Super Administrator',
-    roles: ['super_administrator', 'administrator', 'nutrition_analyst', 'standard_user'],
-    status: 'active',
-    isVerified: true,
-    isOnboarded: true,
-  },
+  user: initialUser,
   accessToken: initialToken,
-  isAuthenticated: !!initialToken || !!initialUser,
+  isAuthenticated: !!initialToken && !!initialUser,
 
   setAuth: (user, token) => {
     localStorage.setItem('nutritrack_token', token);

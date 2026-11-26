@@ -29,6 +29,17 @@ def serialize_food(doc: dict, categories_map: dict = None) -> dict:
     if categories_map and cat_id in categories_map:
         cat_name = categories_map[cat_id]
 
+    src = doc.get("source") or {"name": "NutriTrack Food Database"}
+    clean_src = {}
+    if isinstance(src, dict):
+        for k, v in src.items():
+            if isinstance(v, ObjectId):
+                clean_src[k] = str(v)
+            else:
+                clean_src[k] = v
+    else:
+        clean_src = {"name": str(src)}
+
     return {
         "id": str(doc["_id"]),
         "name": doc.get("name", "Unknown Food"),
@@ -40,7 +51,7 @@ def serialize_food(doc: dict, categories_map: dict = None) -> dict:
         "basis": doc.get("basis", {"amount": 100.0, "unit": "g"}),
         "nutrients": doc.get("nutrients", {}),
         "servings": doc.get("servings", []),
-        "source": doc.get("source", {"name": "NutriTrack Food Database"}),
+        "source": clean_src,
         "verificationStatus": doc.get("verificationStatus", "verified"),
         "createdAt": doc.get("createdAt"),
         "updatedAt": doc.get("updatedAt")
@@ -177,15 +188,35 @@ async def create_food(payload: FoodCreate, current_user: dict = Depends(get_curr
     norm_name = payload.name.strip().lower()
     now = datetime.now(timezone.utc)
 
-    # Check duplicate
+    # Check duplicate - if exists, update seamlessly instead of throwing error
     existing = await db.foods.find_one({
         "normalizedName": norm_name,
         "brand": payload.brand
     })
     if existing:
-        raise HTTPException(
-            status_code=400,
-            detail=f"A food entry with name '{payload.name}' already exists"
+        update_fields = {
+            "name": payload.name.strip(),
+            "normalizedName": norm_name,
+            "categoryId": category_id,
+            "basis": payload.basis.model_dump(),
+            "nutrients": payload.nutrients.model_dump(),
+            "verificationStatus": payload.verificationStatus,
+            "updatedAt": now
+        }
+        if payload.brand:
+            update_fields["brand"] = payload.brand.strip()
+        if payload.barcode:
+            update_fields["barcode"] = payload.barcode.strip()
+        if payload.servings:
+            update_fields["servings"] = [s.model_dump() for s in payload.servings]
+
+        await db.foods.update_one({"_id": existing["_id"]}, {"$set": update_fields})
+        updated_doc = await db.foods.find_one({"_id": existing["_id"]})
+
+        return StandardResponse(
+            success=True,
+            data=serialize_food(updated_doc, {str(category_id): cat["name"]}),
+            message=f"Food item '{payload.name}' updated successfully"
         )
 
     doc = {
@@ -201,7 +232,7 @@ async def create_food(payload: FoodCreate, current_user: dict = Depends(get_curr
             "name": payload.source.name,
             "referenceId": payload.source.referenceId or f"USER-{current_user['id'][:6]}",
             "retrievalDate": now,
-            "submittedBy": ObjectId(current_user["id"])
+            "submittedBy": str(current_user["id"])
         },
         "verificationStatus": payload.verificationStatus,
         "createdAt": now,

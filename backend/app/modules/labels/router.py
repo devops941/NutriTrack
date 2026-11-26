@@ -192,7 +192,7 @@ async def review_and_verify_label(
                 "name": "OCR Label Scan (Human Verified)",
                 "referenceId": f"OCR-{label_id[:8]}",
                 "retrievalDate": now,
-                "verifiedBy": ObjectId(current_user["id"])
+                "verifiedBy": str(current_user["id"])
             },
             "verificationStatus": "verified",
             "createdAt": now,

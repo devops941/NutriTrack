@@ -30,9 +30,11 @@ export const FoodLibraryPage: React.FC = () => {
   const [isAddModalOpen, setIsAddModalOpen] = useState<boolean>(false);
   const [isImportModalOpen, setIsImportModalOpen] = useState<boolean>(false);
   const [importStatus, setImportStatus] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   // New Food Form State
-  const [newFood, setNewFood] = useState({
+  const initialFoodState = {
     name: '',
     brand: '',
     barcode: '',
@@ -43,7 +45,8 @@ export const FoodLibraryPage: React.FC = () => {
     fatG: 5,
     fiberG: 3,
     sodiumMg: 15,
-  });
+  };
+  const [newFood, setNewFood] = useState(initialFoodState);
 
   const fetchFoods = async () => {
     setLoading(true);
@@ -78,11 +81,16 @@ export const FoodLibraryPage: React.FC = () => {
 
   const handleCreateFood = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
+
+    setIsSubmitting(true);
+    setFormError(null);
+
     try {
       await foodService.createFood({
-        name: newFood.name,
-        brand: newFood.brand || undefined,
-        barcode: newFood.barcode || undefined,
+        name: newFood.name.trim(),
+        brand: newFood.brand.trim() || undefined,
+        barcode: newFood.barcode.trim() || undefined,
         categoryId: newFood.categorySlug,
         basis: { amount: 100, unit: 'g' },
         nutrients: {
@@ -96,9 +104,12 @@ export const FoodLibraryPage: React.FC = () => {
         verificationStatus: 'verified',
       });
       setIsAddModalOpen(false);
+      setNewFood(initialFoodState);
       fetchFoods();
     } catch (err: any) {
-      alert(err.response?.data?.detail || 'Failed to create food');
+      setFormError(err.response?.data?.detail || err.message || 'Failed to save food');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -336,6 +347,13 @@ export const FoodLibraryPage: React.FC = () => {
 
             <h2 className="text-xl font-bold font-editorial text-forest mb-4">Add Food Item to Database</h2>
 
+            {formError && (
+              <div className="mb-4 p-3 rounded-xl bg-terracotta/10 border border-terracotta/30 text-terracotta text-xs flex items-center space-x-2">
+                <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                <span>{formError}</span>
+              </div>
+            )}
+
             <form onSubmit={handleCreateFood} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-charcoal mb-1">Food Name *</label>
@@ -447,16 +465,20 @@ export const FoodLibraryPage: React.FC = () => {
               <div className="pt-4 flex justify-end space-x-3">
                 <button
                   type="button"
-                  onClick={() => setIsAddModalOpen(false)}
+                  onClick={() => {
+                    setIsAddModalOpen(false);
+                    setFormError(null);
+                  }}
                   className="px-4 py-2 text-xs font-semibold text-charcoal hover:bg-ivory rounded-xl"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 text-xs font-semibold text-white bg-forest hover:bg-forest-dark rounded-xl shadow-sm"
+                  disabled={isSubmitting}
+                  className="px-5 py-2 text-xs font-semibold text-white bg-forest hover:bg-forest-dark rounded-xl shadow-sm disabled:opacity-60 transition-all"
                 >
-                  Save Food
+                  {isSubmitting ? 'Saving Food...' : 'Save Food'}
                 </button>
               </div>
             </form>

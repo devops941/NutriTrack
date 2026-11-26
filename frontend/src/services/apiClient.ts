@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { useAuthStore } from '../store/authStore';
 
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1';
 
@@ -81,9 +82,30 @@ apiClient.interceptors.response.use(
         processQueue(refreshErr, null);
         localStorage.removeItem('nutritrack_token');
         localStorage.removeItem('nutritrack_user');
+        try {
+          useAuthStore.getState().clearAuth();
+        } catch {}
+        if (typeof window !== 'undefined' && window.location.pathname !== '/login' && window.location.pathname !== '/register') {
+          window.location.href = '/login';
+        }
         return Promise.reject(error);
       } finally {
         isRefreshing = false;
+      }
+    }
+
+    if (
+      error.response?.status === 401 &&
+      !originalRequest?.url?.includes('/auth/login') &&
+      !originalRequest?.url?.includes('/auth/register')
+    ) {
+      localStorage.removeItem('nutritrack_token');
+      localStorage.removeItem('nutritrack_user');
+      try {
+        useAuthStore.getState().clearAuth();
+      } catch {}
+      if (typeof window !== 'undefined' && window.location.pathname !== '/login' && window.location.pathname !== '/register') {
+        window.location.href = '/login';
       }
     }
 

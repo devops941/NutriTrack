@@ -1,4 +1,4 @@
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from typing import List
 from pathlib import Path
 import os
@@ -7,6 +7,11 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 ENV_PATH = BASE_DIR / ".env"
 
 class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=(str(ENV_PATH), ".env"),
+        extra="ignore"
+    )
+
     APP_NAME: str = "NutriTrack API"
     APP_ENV: str = "development"
     APP_SECRET_KEY: str = "nutritrack_super_secret_dev_key_change_in_prod_2026"
@@ -23,9 +28,5 @@ class Settings(BaseSettings):
     @property
     def cors_list(self) -> List[str]:
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
-
-    class Config:
-        env_file = (str(ENV_PATH), ".env")
-        extra = "ignore"
 
 settings = Settings()

@@ -8,9 +8,15 @@ export const AppLayout: React.FC = () => {
   const [collapsed, setCollapsed] = useState<boolean>(false);
   const user = useAuthStore((state) => state.user);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const accessToken = useAuthStore((state) => state.accessToken);
+
+  // If user is not authenticated or has no valid token, redirect to login
+  if (!isAuthenticated || !accessToken || !user) {
+    return <Navigate to="/login" replace />;
+  }
 
   // If user is authenticated but has not completed onboarding, gate them to /onboarding
-  if (isAuthenticated && user && user.isOnboarded === false) {
+  if (user.isOnboarded === false) {
     return <Navigate to="/onboarding" replace />;
   }
 

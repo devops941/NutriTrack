@@ -215,7 +215,8 @@ NutriTrack adopts a clean decoupled architecture separating async backend micro-
 6. **Start the FastAPI backend server**:
    ```bash
    cd backend
-   uvicorn app.main:app --reload --port 8000
+ python -m uvicorn app.main:app --reload --port 8000
+
    ```
    *The backend will be running at:* `http://localhost:8000`  
    *Interactive API Docs (Swagger):* `http://localhost:8000/docs`
