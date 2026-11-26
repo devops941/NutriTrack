@@ -252,6 +252,9 @@ NutriTrack adopts a clean decoupled architecture separating async backend micro-
    npm run build
    ```
 
+   backend
+   python -m uvicorn app.main:app --app-dir backend --reload --port 8000
+
 ---
 
 ### Docker Setup (All-in-One)
